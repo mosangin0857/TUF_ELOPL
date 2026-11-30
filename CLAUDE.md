@@ -12,6 +12,10 @@
   - DB 구조 정리는 `docs/DB_SCHEMA.md`
 
 ## 최근 변경 (다른 담당자가 알아야 할 것)
+**2026-11-30 · TUF Scoreboard 앱용 공개 조회 `GET /api/pl/scoreboard` (PL 담당)**
+- BJ 방송용 스코어보드 앱(레포 `mosangin0857/TUF_Scoreboard`)의 '프로리그 엔트리 연동' 버튼이 읽는다. `?date=YYYY-MM-DD`(생략 = 오늘, 서울) → 현재 시즌 맵풀 + 그날 경기의 팀 · 세트별 맵 · 티어 · 선수 · 종족 · 승자.
+  인증 없음 · 읽기만. 선수는 사이트 일정과 같이 **엔트리 공개 전이면 비어서** 나감(`fetchMatches`, revealAll 없이). CDN 캐시 15초. DB 변경 없음. 응답 모양을 바꾸면 앱도 같이 고쳐야 함.
+
 **2026-11-16 · 휴대폰 메뉴 고정 · 대문 다가오는 경기 → 그 경기 펼침 · 팀 순위 링크 · 지난 주 ELO 흐름 자동으로 흐름 · 검색 목록 잘림 (ELO 담당, 공통) ⚠️ PL 담당 확인**
 - **대문 프로리그 팀 순위**: 팀 이름 → `/pl/teams?team=<팀 이름>` — 팀 · 선수단(`components/pl/teams-board.tsx`, 카드에 `data-team`)의 `TeamFocus`(`components/pl/team-focus.tsx`)가 그 카드로 스크롤(화면에 다 들어가면 위 고정 바 아래 칸의 가운데, 길면 카드 위쪽을 바 아래에) + 금색 테두리 잠깐(`.tm-card.is-focus`).
   최근 5경기 칸 → `/pl/results?match=<id>`, 올리면 'vs 상대 팀' 툴팁(`.form-go`, 숨길 땐 `display: none` — 자리만 차지해도 표 가로 스크롤이 생김). 이를 위해 `computeStandings`가 `formGames`(form과 같은 순서의 경기 id · 상대 팀)도 채움(`TeamStanding.formGames`, 선택).
@@ -398,6 +402,7 @@ app/
   elo/season/               ELO 시즌 관리 (page.tsx, 관리자만 보기) + 시작 · 다시 계산 · 수정 · 삭제 액션 (actions.ts, 최고 관리자만)
   api/sheets-sync/route.ts  구글 시트(Apps Script) → ELO 전적 등록 (Bearer SHEETS_SYNC_SECRET)
   api/clan-share/route.ts   다른 사이트 → ELO 전적 1건 등록 (Bearer CLAN_API_KEY, 기존 tufelo와 같은 형식)
+  api/pl/scoreboard/route.ts  TUF Scoreboard 앱 → 그날 프로리그 경기 · 공개된 엔트리 조회 (인증 없음, 읽기만)
   members/page.tsx          클랜원 명단 (실제 DB)
   members/actions.ts        클랜원 서버 액션: 추가 · 메모 · 수정 · 탈퇴 · 복귀 · 완전 삭제
   admin/page.tsx            관리자 설정 › 관리자 · 권한 (실제 DB)

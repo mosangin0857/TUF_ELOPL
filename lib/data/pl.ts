@@ -314,11 +314,11 @@ export function sortMatches(list: PlMatch[]) {
 
 /**
  * 팀 순위 — 정규 라운드(1R~3R) 종료 · 몰수 경기만. 룰북 6-1 (운영진 확정 2026-10-12):
- * 승점(승 × winPoints) → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승(동률 팀끼리 경기의 승점 → 그 경기들의 세트 득실) → 다득 세트 → 이름
+ * 승점(승 − 패) → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승(동률 팀끼리 경기의 승점 → 그 경기들의 세트 득실) → 다득 세트 → 이름
  * 승자승까지 같으면 룰북은 슈퍼에이스결정전 (사이트는 다득 세트 · 이름 순으로 임시 표시).
  * penalties: 팀 id → 패널티 점수 (몰수 · 기권 · 부전패 · 최소/최대 경기 위반 등)
  */
-export function computeStandings(teams: PlTeam[], matches: PlMatch[], winPoints: number, penalties: Record<string, number> = {}): PlTeamStanding[] {
+export function computeStandings(teams: PlTeam[], matches: PlMatch[], penalties: Record<string, number> = {}): PlTeamStanding[] {
   const counted = matches.filter((m) => REGULAR_STAGES.includes(m.stage) && isCounted(m.status) && m.winner)
   const rows = new Map<string, PlTeamStanding>(
     teams.map((t) => [
@@ -339,8 +339,9 @@ export function computeStandings(teams: PlTeam[], matches: PlMatch[], winPoints:
     b.setsLost += m.scoreA
     const [w, l] = m.winner === "A" ? [a, b] : [b, a]
     w.wins++
-    w.points += winPoints
+    w.points++
     l.losses++
+    l.points--
     w.form.push("W")
     l.form.push("L")
     w.formGames!.push({ matchId: m.id, opponent: l.team, result: "W" })
@@ -370,8 +371,9 @@ export function computeStandings(teams: PlTeam[], matches: PlMatch[], winPoints:
         const hb = h2h.get(m.teamB.id)!
         ha.diff += m.scoreA - m.scoreB
         hb.diff += m.scoreB - m.scoreA
-        if (m.winner === "A") ha.pts += winPoints
-        else hb.pts += winPoints
+        // 승자승: 동률 팀끼리 경기의 승 − 패
+        if (m.winner === "A") (ha.pts++, hb.pts--)
+        else (hb.pts++, ha.pts--)
       }
       group.sort((x, y) => {
         const hx = h2h.get(x.teamId)!
@@ -475,7 +477,7 @@ export async function fetchHomePl(limit = 8): Promise<{ upcoming: UpcomingMatch[
   if (!season) return empty
   const teams = await fetchTeams(season.id)
   const matches = await fetchMatches(season.id, teams)
-  const standings = computeStandings(teams, matches, season.winPoints, await fetchPenaltyTotals(season.id, teams, matches))
+  const standings = computeStandings(teams, matches, await fetchPenaltyTotals(season.id, teams, matches))
   const hasGames = standings.some((s) => s.played > 0)
 
   const now = Date.now() - 3 * 60 * 60 * 1000 // 진행 중일 수 있는 3시간 전 경기까지

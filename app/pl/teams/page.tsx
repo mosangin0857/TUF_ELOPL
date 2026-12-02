@@ -42,7 +42,7 @@ export default async function PlTeamsPage() {
       seasonName={season.name}
       teams={teams}
       matches={matches}
-      standings={computeStandings(teams, matches, season.winPoints, penaltyTotals(penalties, loads))}
+      standings={computeStandings(teams, matches, penaltyTotals(penalties, loads))}
       players={computePlayerStats(teams, matches)}
       loads={loads}
       warnings={warnings}

@@ -238,3 +238,8 @@ export function currentStage(matches: { stage: PlStage; status: PlMatchStatus; s
   if (next) return next.stage
   return matches.length ? matches[matches.length - 1].stage : null
 }
+
+/** 팀 승점 = 승 − 패 (룰북 6-1 '득실차'). 표시는 부호까지: +3 · 0 · -1 */
+export function signedPoints(n: number): string {
+  return n > 0 ? `+${n}` : String(n)
+}

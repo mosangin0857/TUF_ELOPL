@@ -37,8 +37,7 @@ export default async function PlStandingsPage() {
   return (
     <StandingsBoard
       seasonName={season.name}
-      winPoints={season.winPoints}
-      standings={computeStandings(teams, matches, season.winPoints, penalties)}
+      standings={computeStandings(teams, matches, penalties)}
       players={computePlayerStats(teams, matches)}
       teams={teams.map((t) => ({ name: t.name, color: t.color }))}
       matches={matches.filter((m) => m.status === "done")}

@@ -7,6 +7,7 @@ import { Empty } from "@/components/ui/empty"
 import { Crest, RaceBadge } from "@/components/ui/race"
 import { PlayerRecord } from "@/components/pl/player-record"
 import { winRate } from "@/lib/pl/format"
+import { signedPoints } from "@/lib/pl/rules"
 import type { PlMatch, PlPlayerStat, PlTeamStanding, Race, Tier } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -53,7 +54,7 @@ function compare(a: Row, b: Row, key: SortKey): number {
   }
 }
 
-function TeamTable({ standings, winPoints }: { standings: PlTeamStanding[]; winPoints: number }) {
+function TeamTable({ standings }: { standings: PlTeamStanding[] }) {
   if (!standings.length) return <Empty hint="PL 관리에서 팀을 등록하고 경기 결과를 입력하면 순위가 계산돼요.">아직 팀 순위 데이터가 없어요.</Empty>
   return (
     <>
@@ -89,7 +90,7 @@ function TeamTable({ standings, winPoints }: { standings: PlTeamStanding[]; winP
                     </span>
                   </td>
                   <td className="hide-sm">{s.played}</td>
-                  <td className="pts">{s.points}</td>
+                  <td className="pts">{signedPoints(s.points)}</td>
                   <td>{s.wins}</td>
                   <td>{s.losses}</td>
                   <td className={s.penalty > 0 ? "up" : undefined}>{s.penalty}</td>
@@ -111,7 +112,7 @@ function TeamTable({ standings, winPoints }: { standings: PlTeamStanding[]; winP
       </div>
       <div className="po-note">
         <i />
-        1~4위 플레이오프 진출 · 점선 아래는 진출권 밖 · 최근 5경기는 오른쪽이 가장 최근 · 승 {winPoints}점 · 순위: 승점 → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승
+        1~4위 플레이오프 진출 · 점선 아래는 진출권 밖 · 최근 5경기는 오른쪽이 가장 최근 · 승점 = 승 − 패 · 순위: 승점 → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승
       </div>
     </>
   )
@@ -269,7 +270,6 @@ function PlayerTable({ players, teams, matches }: { players: PlPlayerStat[]; tea
 /** 프로리그 › 순위: 팀 순위 / 개인 순위 */
 export function StandingsBoard({
   seasonName,
-  winPoints,
   standings,
   players,
   teams,
@@ -277,7 +277,6 @@ export function StandingsBoard({
   initialView = "team",
 }: {
   seasonName: string
-  winPoints: number
   standings: PlTeamStanding[]
   players: PlPlayerStat[]
   teams: { name: string; color: string }[]
@@ -305,7 +304,7 @@ export function StandingsBoard({
         </div>
         </div>
       </div>
-      {view === "team" ? <TeamTable standings={standings} winPoints={winPoints} /> : <PlayerTable players={players} teams={teams} matches={matches} />}
+      {view === "team" ? <TeamTable standings={standings} /> : <PlayerTable players={players} teams={teams} matches={matches} />}
     </section>
   )
 }

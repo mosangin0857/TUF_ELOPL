@@ -12,6 +12,7 @@ import { fetchHomeNotices } from "@/lib/data/board"
 import { fetchHomeBjs } from "@/lib/data/bjs"
 import { fetchCurrentSeason, fetchHomePl } from "@/lib/data/pl"
 import { teamLogo } from "@/lib/pl/logos"
+import { signedPoints } from "@/lib/pl/rules"
 import { fetchEloTopByTier, fetchLastWeekEloFlow } from "@/lib/data/elo-ranking"
 import type { ClanBj, EloEntry, HomeNotice, TeamIntro, TeamStanding, Tier, UpcomingMatch } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -199,7 +200,7 @@ export default async function ClanHousePage() {
                           <td>{s.wins}</td>
                           <td>{s.losses}</td>
                           <td className={diff > 0 ? "down" : diff < 0 ? "up" : undefined}>{diff > 0 ? `+${diff}` : diff}</td>
-                          <td className="pts">{s.points ?? s.wins * 3}</td>
+                          <td className="pts">{signedPoints(s.points ?? s.wins - s.losses)}</td>
                           <td className="hide-sm">
                             <span className="form">
                               {s.formGames

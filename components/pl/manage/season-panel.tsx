@@ -11,7 +11,8 @@ import { ErrorLine, usePlAction } from "./use-pl-action"
 export function SeasonPanel({ seasons }: { seasons: PlSeason[] }) {
   const { busy, error, run } = usePlAction()
   const [name, setName] = useState("")
-  const [points, setPoints] = useState(3)
+  // 승점은 승 − 패로 계산(2026-12-03) — 시즌의 win_points는 더 이상 순위에 안 씀, 만들 때 1로만 저장
+  const points = 1
 
   const dialogRef = useRef<HTMLDialogElement>(null)
   const edit = usePlAction()
@@ -42,7 +43,6 @@ export function SeasonPanel({ seasons }: { seasons: PlSeason[] }) {
               <thead>
                 <tr>
                   <th>시즌</th>
-                  <th>승점</th>
                   <th>기간</th>
                   <th className="n">관리</th>
                 </tr>
@@ -53,7 +53,6 @@ export function SeasonPanel({ seasons }: { seasons: PlSeason[] }) {
                     <td>
                       <b>{s.name}</b> {s.isCurrent && <span className="role-pill super">현재 시즌</span>}
                     </td>
-                    <td>승 {s.winPoints}점</td>
                     <td className="num text-ink-3">
                       {s.startedOn ?? "?"} ~ {s.endedOn ?? ""}
                     </td>
@@ -86,10 +85,6 @@ export function SeasonPanel({ seasons }: { seasons: PlSeason[] }) {
             <span>새 시즌 이름</span>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="예: TFPL Season 4" required />
           </label>
-          <label className="form-row">
-            <span>승리 승점</span>
-            <input className="field" type="number" min={1} max={10} value={points} onChange={(e) => setPoints(Number(e.target.value))} style={{ width: 90 }} />
-          </label>
           <div className="appoint-actions">
             <button type="submit" className="btn" disabled={busy || !name.trim()}>
               <Plus size={15} aria-hidden /> 시즌 만들기
@@ -120,10 +115,6 @@ export function SeasonPanel({ seasons }: { seasons: PlSeason[] }) {
               <label className="form-row">
                 <span>시즌 이름</span>
                 <input className="field" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} required />
-              </label>
-              <label className="form-row">
-                <span>승리 승점</span>
-                <input className="field" type="number" min={1} max={10} value={draft.winPoints} onChange={(e) => setDraft({ ...draft, winPoints: Number(e.target.value) })} />
               </label>
               <label className="form-row">
                 <span>시작일</span>

@@ -5,7 +5,7 @@ import { Empty } from "@/components/ui/empty"
 import { Crest, RaceBadge } from "@/components/ui/race"
 import { TeamFocus } from "./team-focus"
 import { shortWhen } from "@/lib/pl/format"
-import { isCounted, ROLE_LABEL, type PlTeamRole } from "@/lib/pl/rules"
+import { isCounted, ROLE_LABEL, signedPoints, type PlTeamRole } from "@/lib/pl/rules"
 import type { PlMatch, PlPlayerLoad, PlPlayerStat, PlTeam, PlTeamMember, PlTeamStanding, Race } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -115,7 +115,7 @@ export function TeamsBoard({
                 </div>
                 <div>
                   <dt>승점</dt>
-                  <dd className="num">{st?.points ?? 0}</dd>
+                  <dd className="num">{signedPoints(st?.points ?? 0)}</dd>
                 </div>
                 <div>
                   <dt>세트 득실</dt>

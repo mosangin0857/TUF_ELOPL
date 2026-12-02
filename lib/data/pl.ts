@@ -1,5 +1,5 @@
 import "server-only"
-import { AUTO_PICK_SUM, FORMAT_SIZE, GAME_LIMITS, LOAD_PENALTY_PER_GAME, type PenaltyKind, pickDeadline, SAENGCON_FORMAT, SAENGCON_LABEL, SAENGCON_MAP, isCounted, isEntrySubmitLog, isMissingColumn, matchCode, pickSide, TBD_TEAM_COLOR, matchScore, REGULAR_STAGES, type PlMatchStatus, type PlPickBy, type PlRace, type PlSetFormat, type PlSide, type PlStage, type PlTeamRole } from "@/lib/pl/rules"
+import { AUTO_PICK_SUM, FORMAT_SIZE, GAME_LIMITS, LOAD_DEDUCT_PER_GAME, type PenaltyKind, pickDeadline, SAENGCON_FORMAT, SAENGCON_LABEL, SAENGCON_MAP, isCounted, isEntrySubmitLog, isMissingColumn, matchCode, pickSide, TBD_TEAM_COLOR, matchScore, REGULAR_STAGES, type PlMatchStatus, type PlPickBy, type PlRace, type PlSetFormat, type PlSide, type PlStage, type PlTeamRole } from "@/lib/pl/rules"
 import { createServiceClient } from "@/lib/supabase/service"
 import type { PlMatch, PlPenalty, PlPlayerLoad, PlPlayerStat, PlSeason, PlSet, PlSetPlayer, PlTeam, PlTeamMember, PlTeamStanding, Race, TeamIntro, TeamStanding, Tier, UpcomingMatch } from "@/lib/types"
 import { seoulDate, seoulTime } from "@/lib/utils"
@@ -316,14 +316,15 @@ export function sortMatches(list: PlMatch[]) {
  * 팀 순위 — 정규 라운드(1R~3R) 종료 · 몰수 경기만. 룰북 6-1 (운영진 확정 2026-10-12):
  * 승점(승 − 패) → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승(동률 팀끼리 경기의 승점 → 그 경기들의 세트 득실) → 다득 세트 → 이름
  * 승자승까지 같으면 룰북은 슈퍼에이스결정전 (사이트는 다득 세트 · 이름 순으로 임시 표시).
- * penalties: 팀 id → 패널티 점수 (몰수 · 기권 · 부전패 · 최소/최대 경기 위반 등)
+ * penalties: 팀 id → 패널티 점수 (몰수 · 기권 · 부전패 · 기타 기록) — 순위 비교에만, 승점은 안 바꿈
+ * deductions: 팀 id → 최소 · 최대 경기 위반 승점 차감 (룰북 2-8, 위반 1경기당 1)
  */
-export function computeStandings(teams: PlTeam[], matches: PlMatch[], penalties: Record<string, number> = {}): PlTeamStanding[] {
+export function computeStandings(teams: PlTeam[], matches: PlMatch[], penalties: Record<string, number> = {}, deductions: Record<string, number> = {}): PlTeamStanding[] {
   const counted = matches.filter((m) => REGULAR_STAGES.includes(m.stage) && isCounted(m.status) && m.winner)
   const rows = new Map<string, PlTeamStanding>(
     teams.map((t) => [
       t.id,
-      { teamId: t.id, team: t.name, color: t.color, played: 0, wins: 0, losses: 0, setsWon: 0, setsLost: 0, points: 0, penalty: penalties[t.id] ?? 0, form: [], formGames: [] },
+      { teamId: t.id, team: t.name, color: t.color, played: 0, wins: 0, losses: 0, setsWon: 0, setsLost: 0, points: 0, penalty: penalties[t.id] ?? 0, deduction: deductions[t.id] ?? 0, form: [], formGames: [] },
     ]),
   )
 
@@ -348,6 +349,7 @@ export function computeStandings(teams: PlTeam[], matches: PlMatch[], penalties:
     l.formGames!.push({ matchId: m.id, opponent: w.team, result: "L" })
   }
   for (const r of rows.values()) {
+    r.points -= r.deduction
     r.form = r.form.slice(-5)
     r.formGames = r.formGames!.slice(-5)
   }
@@ -477,7 +479,8 @@ export async function fetchHomePl(limit = 8): Promise<{ upcoming: UpcomingMatch[
   if (!season) return empty
   const teams = await fetchTeams(season.id)
   const matches = await fetchMatches(season.id, teams)
-  const standings = computeStandings(teams, matches, await fetchPenaltyTotals(season.id, teams, matches))
+  const adj = await fetchStandingAdjust(season.id, teams, matches)
+  const standings = computeStandings(teams, matches, adj.penalties, adj.deductions)
   const hasGames = standings.some((s) => s.played > 0)
 
   const now = Date.now() - 3 * 60 * 60 * 1000 // 진행 중일 수 있는 3시간 전 경기까지
@@ -610,7 +613,7 @@ export function regularSeasonDone(matches: PlMatch[]): boolean {
 
 /**
  * 선수 출전 수 점검 (2-8): 현재 선수단, 정규 라운드 ACE 제외 세트(출전인정) 기준.
- * 기본 4~13, 추가 드래프트 2~8. 정규 라운드가 끝나야 위반을 계산(위반 1경기당 5점).
+ * 기본 4~13, 추가 드래프트 2~8. 정규 라운드가 끝나야 위반을 계산(위반 1경기당 승점 -1, 패널티 아님).
  */
 export function computePlayerLoads(teams: PlTeam[], matches: PlMatch[]): { done: boolean; loads: PlPlayerLoad[] } {
   const done = regularSeasonDone(matches)
@@ -624,22 +627,28 @@ export function computePlayerLoads(teams: PlTeam[], matches: PlMatch[]): { done:
       const n = games.get(m.memberId) ?? 0
       const short = done ? Math.max(0, lim.min - n) : 0
       const over = done ? Math.max(0, n - lim.max) : 0
-      loads.push({ memberId: m.memberId, name: m.name, teamId: t.id, isExtra: m.isExtra, games: n, min: lim.min, max: lim.max, short, over, points: (short + over) * LOAD_PENALTY_PER_GAME })
+      loads.push({ memberId: m.memberId, name: m.name, teamId: t.id, isExtra: m.isExtra, games: n, min: lim.min, max: lim.max, short, over, deduct: (short + over) * LOAD_DEDUCT_PER_GAME })
     }
   }
   return { done, loads }
 }
 
-/** 팀별 패널티 합계 = 기록(경고 포함 점수) + 최소/최대 경기 위반 (순위 3번째 기준) */
-export function penaltyTotals(penalties: PlPenalty[], loads: PlPlayerLoad[]): Record<string, number> {
+/** 팀별 패널티 합계 = 패널티 · 경고 기록의 점수만 (순위 3번째 기준, 승점은 안 바꿈) */
+export function penaltyTotals(penalties: PlPenalty[]): Record<string, number> {
   const out: Record<string, number> = {}
   for (const p of penalties) out[p.teamId] = (out[p.teamId] ?? 0) + p.points
-  for (const l of loads) if (l.points) out[l.teamId] = (out[l.teamId] ?? 0) + l.points
   return out
 }
 
-/** 순위 화면용: 경기 · 팀으로 시즌 패널티 합계까지 한 번에 */
-export async function fetchPenaltyTotals(seasonId: string, teams: PlTeam[], matches: PlMatch[]): Promise<Record<string, number>> {
+/** 팀별 승점 차감 = 최소 · 최대 경기 위반 (위반 1경기당 1, 정규 라운드가 끝났을 때만) */
+export function loadDeductions(loads: PlPlayerLoad[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const l of loads) if (l.deduct) out[l.teamId] = (out[l.teamId] ?? 0) + l.deduct
+  return out
+}
+
+/** 순위 화면용: 패널티 합계 + 승점 차감을 한 번에 */
+export async function fetchStandingAdjust(seasonId: string, teams: PlTeam[], matches: PlMatch[]): Promise<{ penalties: Record<string, number>; deductions: Record<string, number> }> {
   const { list } = await fetchPenalties(seasonId, matches)
-  return penaltyTotals(list, computePlayerLoads(teams, matches).loads)
+  return { penalties: penaltyTotals(list), deductions: loadDeductions(computePlayerLoads(teams, matches).loads) }
 }

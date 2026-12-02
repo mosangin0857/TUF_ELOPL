@@ -227,8 +227,8 @@ export interface PlPlayerLoad {
   /** 정규 라운드가 끝났을 때만: 모자란 경기 · 넘친 경기 */
   short: number
   over: number
-  /** 위반 1경기당 5점 (정규 라운드가 끝났을 때만) */
-  points: number
+  /** 승점 차감: 위반 1경기당 -1 (정규 라운드가 끝났을 때만, 패널티 점수 아님) */
+  deduct: number
 }
 
 export interface PlTeam {
@@ -303,8 +303,10 @@ export interface PlTeamStanding extends TeamStanding {
   teamId: string
   played: number
   points: number
-  /** 패널티 점수 (순위 3번째 기준, 적을수록 위) */
+  /** 패널티 점수 (순위 3번째 기준, 적을수록 위) — 몰수 · 기권 · 부전패 · 기타 기록만, 승점은 안 바꿈 */
   penalty: number
+  /** 최소 · 최대 경기 위반으로 승점에서 뺀 값 (위반 1경기당 1, 룰북 2-8) */
+  deduction: number
 }
 
 /** 프로리그 › 순위 › 개인 순위 (개인전 · 팀플 합산) */

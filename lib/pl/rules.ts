@@ -222,8 +222,8 @@ export const WARNING_LIMIT = 2
 
 /** 정규 시즌 출전 경기 수 제한 (ACE 제외, 2-8) */
 export const GAME_LIMITS = { normal: { min: 4, max: 13 }, extra: { min: 2, max: 8 } } as const
-/** 최소 · 최대 경기 위반 1경기당 패널티 (운영진 확정 2026-10-12) */
-export const LOAD_PENALTY_PER_GAME = 5
+/** 최소 · 최대 경기 위반 1경기당 승점(승 − 패) 차감 — 룰북 2-8 '1경기당 승패 -1점' (2026-12-03, 패널티 점수 아님) */
+export const LOAD_DEDUCT_PER_GAME = 1
 
 /**
  * 일정 화면을 처음 열 때 보여 줄 단계 (날짜 기준): 진행 중인 경기 → 지금 시각 이후 가장 가까운 경기 → 없으면 마지막 경기.

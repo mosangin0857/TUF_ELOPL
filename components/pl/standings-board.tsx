@@ -68,7 +68,7 @@ function TeamTable({ standings }: { standings: PlTeamStanding[] }) {
               <th>승점</th>
               <th>승</th>
               <th>패</th>
-              <th title="몰수 · 기권 · 부전패 · 최소/최대 경기 위반">패널티</th>
+              <th title="몰수 · 기권 · 부전패 · 기타 (순위 비교에만, 승점은 안 바꿈)">패널티</th>
               <th>세트 득실</th>
               <th className="hide-sm">최근 5경기</th>
             </tr>
@@ -90,7 +90,10 @@ function TeamTable({ standings }: { standings: PlTeamStanding[] }) {
                     </span>
                   </td>
                   <td className="hide-sm">{s.played}</td>
-                  <td className="pts">{signedPoints(s.points)}</td>
+                  <td className="pts" title={s.deduction ? `최소 · 최대 경기 위반으로 승점 -${s.deduction} 포함` : undefined}>
+                    {signedPoints(s.points)}
+                    {s.deduction > 0 && <small className="pts-deduct"> (-{s.deduction})</small>}
+                  </td>
                   <td>{s.wins}</td>
                   <td>{s.losses}</td>
                   <td className={s.penalty > 0 ? "up" : undefined}>{s.penalty}</td>
@@ -112,7 +115,7 @@ function TeamTable({ standings }: { standings: PlTeamStanding[] }) {
       </div>
       <div className="po-note">
         <i />
-        1~4위 플레이오프 진출 · 점선 아래는 진출권 밖 · 최근 5경기는 오른쪽이 가장 최근 · 승점 = 승 − 패 · 순위: 승점 → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승
+        1~4위 플레이오프 진출 · 점선 아래는 진출권 밖 · 최근 5경기는 오른쪽이 가장 최근 · 승점 = 승 − 패 (최소 · 최대 경기 위반 1경기당 -1) · 순위: 승점 → 승리수 → 패널티(적을수록 위) → 세트 득실 → 승자승
       </div>
     </>
   )

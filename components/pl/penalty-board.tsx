@@ -2,7 +2,7 @@ import { CaptureButton } from "@/components/ui/capture-button"
 import { Empty } from "@/components/ui/empty"
 import { Crest, RaceBadge } from "@/components/ui/race"
 import { shortWhen } from "@/lib/pl/format"
-import { LOAD_PENALTY_PER_GAME, PENALTY_LABEL, WARNING_LIMIT } from "@/lib/pl/rules"
+import { LOAD_DEDUCT_PER_GAME, PENALTY_LABEL, WARNING_LIMIT } from "@/lib/pl/rules"
 import type { PlPenalty, PlPlayerLoad, PlTeam } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -36,9 +36,9 @@ export function PenaltyBoard({
     const recs = penalties.filter((p) => p.teamId === t.id)
     const tl = loads.filter((l) => l.teamId === t.id)
     const recPts = recs.reduce((a, p) => a + p.points, 0)
-    const loadPts = tl.reduce((a, l) => a + l.points, 0)
+    const deduct = tl.reduce((a, l) => a + l.deduct, 0)
     const warnings = recs.filter((p) => p.kind === "warning").length
-    return { t, recs, tl, recPts, loadPts, total: recPts + loadPts, warnings }
+    return { t, recs, tl, recPts, deduct, total: recPts, warnings }
   })
 
   return (
@@ -52,8 +52,8 @@ export function PenaltyBoard({
           <CaptureButton name={`${seasonName}_팀패널티`} />
         </div>
         <p className="note pn-rule">
-          몰수패 · 기권 · 부전패 1점 · 경고는 기록만(0점, {WARNING_LIMIT}회면 TFPL 은퇴) · 최소/최대 경기 위반은 1경기당 {LOAD_PENALTY_PER_GAME}점
-          {done ? " (정규 라운드 종료 · 계산됨)" : " (정규 라운드가 끝나면 계산)"} · 팀 순위 3번째 기준 (승점 → 승리수 → 패널티 → 세트 득실 → 승자승)
+          몰수패 · 기권 · 부전패 1점 · 경고는 기록만(0점, {WARNING_LIMIT}회면 TFPL 은퇴) · 패널티는 팀 순위 3번째 기준으로만 (승점 → 승리수 → 패널티 → 세트 득실 → 승자승), 승점은 안 바꿈 ·
+          최소/최대 경기 위반은 패널티가 아니라 1경기당 승점 -{LOAD_DEDUCT_PER_GAME}{done ? " (정규 라운드 종료 · 계산됨)" : " (정규 라운드가 끝나면 계산)"}
         </p>
         {!ready && <p className="notice-inline">패널티 기록은 docs/sql/011_pl_penalties.sql 실행 뒤부터 보여요. 지금은 출전 수만 계산돼요.</p>}
         <div className="table-wrap">
@@ -63,12 +63,12 @@ export function PenaltyBoard({
                 <th>팀</th>
                 <th className="n">패널티</th>
                 <th className="n">기록</th>
-                <th className="n">최소/최대 위반</th>
+                <th className="n">승점 차감 (최소/최대 위반)</th>
                 <th className="n">경고</th>
               </tr>
             </thead>
             <tbody>
-              {byTeam.map(({ t, recPts, loadPts, total, warnings }) => (
+              {byTeam.map(({ t, recPts, deduct, total, warnings }) => (
                 <tr key={t.id}>
                   <td>
                     <a className="team-cell" href={`#pn-${t.id}`}>
@@ -78,7 +78,7 @@ export function PenaltyBoard({
                   </td>
                   <td className={cn("n num pn-total", total > 0 && "up")}>{total}</td>
                   <td className="n num">{recPts}</td>
-                  <td className="n num">{done ? loadPts : <span className="text-ink-3">—</span>}</td>
+                  <td className={cn("n num", deduct > 0 && "up")}>{done ? (deduct ? `-${deduct}` : 0) : <span className="text-ink-3">—</span>}</td>
                   <td className="n num">{warnings || <span className="text-ink-3">—</span>}</td>
                 </tr>
               ))}
@@ -117,7 +117,7 @@ export function PenaltyBoard({
                       const l = tl.find((x) => x.memberId === m.memberId)
                       const mine = recs.filter((p) => p.memberId === m.memberId)
                       const warn = mine.filter((p) => p.kind === "warning").length
-                      const pts = mine.reduce((a, p) => a + p.points, 0) + (l?.points ?? 0)
+                      const pts = mine.reduce((a, p) => a + p.points, 0)
                       const games = l?.games ?? 0
                       const min = l?.min ?? 4
                       const max = l?.max ?? 13

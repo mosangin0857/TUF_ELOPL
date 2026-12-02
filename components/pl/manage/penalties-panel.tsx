@@ -7,7 +7,7 @@ import { addPenaltyAction, deletePenaltyAction } from "@/app/pl/actions"
 import { Empty } from "@/components/ui/empty"
 import { Crest } from "@/components/ui/race"
 import { shortWhen } from "@/lib/pl/format"
-import { LOAD_PENALTY_PER_GAME, PENALTY_DEFAULT_POINTS, PENALTY_KINDS, PENALTY_LABEL, WARNING_LIMIT, type PenaltyKind } from "@/lib/pl/rules"
+import { LOAD_DEDUCT_PER_GAME, PENALTY_DEFAULT_POINTS, PENALTY_KINDS, PENALTY_LABEL, WARNING_LIMIT, type PenaltyKind } from "@/lib/pl/rules"
 import type { PlMatch, PlPenalty, PlPlayerLoad, PlTeam } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ErrorLine, usePlAction } from "./use-pl-action"
@@ -42,7 +42,7 @@ export function PenaltiesPanel({
   const team = teams.find((t) => t.id === teamId)
   const roster = (team?.members ?? []).filter((m) => !m.leftOn)
   const teamMatches = matches.filter((m) => m.teamA.id === teamId || m.teamB.id === teamId)
-  const violations = loads.filter((l) => l.points > 0)
+  const violations = loads.filter((l) => l.deduct > 0)
   const nearOver = loads.filter((l) => !done && l.games > l.max)
 
   const submit = () =>
@@ -68,8 +68,8 @@ export function PenaltiesPanel({
           </Link>
         </div>
         <p className="notice-inline">
-          몰수패 · 기권 · 부전패는 팀 패널티 1점(5장), 경고는 선수 기록 0점({WARNING_LIMIT}회면 TFPL 은퇴, 1-7). 패널티는 팀 순위 3번째 기준이고 승패는 바꾸지 않아요. 최소 · 최대 경기
-          위반(2-8)은 정규 라운드가 끝나면 자동으로 1경기당 {LOAD_PENALTY_PER_GAME}점이 붙어요.
+          몰수패 · 기권 · 부전패는 팀 패널티 1점(5장), 경고는 선수 기록 0점({WARNING_LIMIT}회면 TFPL 은퇴, 1-7). 패널티는 팀 순위 3번째 기준으로만 쓰고 승패 · 승점은 바꾸지 않아요.
+          최소 · 최대 경기 위반(2-8)은 패널티가 아니라 정규 라운드가 끝나면 자동으로 위반 1경기당 승점 -{LOAD_DEDUCT_PER_GAME}이에요.
         </p>
         {!ready && <p className="notice-inline form-error">docs/sql/011_pl_penalties.sql을 Supabase에서 실행해야 저장할 수 있어요.</p>}
         <form
@@ -169,7 +169,7 @@ export function PenaltiesPanel({
               {violations.map((l) => (
                 <li key={l.memberId}>
                   <span className="pill wait">{l.short ? `부족 ${l.short}` : `초과 ${l.over}`}</span>
-                  <span className="num">{l.points}점</span>
+                  <span className="num">승점 -{l.deduct}</span>
                   <span>
                     {teams.find((t) => t.id === l.teamId)?.name} · {l.name} ({l.games}경기, 기준 {l.min}~{l.max})
                   </span>

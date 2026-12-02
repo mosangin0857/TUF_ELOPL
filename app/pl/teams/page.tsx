@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { TeamsBoard } from "@/components/pl/teams-board"
 import { DbError } from "@/components/ui/db-error"
 import { Empty } from "@/components/ui/empty"
-import { computePlayerLoads, computePlayerStats, computeStandings, fetchCurrentSeason, fetchMatches, fetchPenalties, fetchTeams, penaltyTotals } from "@/lib/data/pl"
+import { computePlayerLoads, computePlayerStats, computeStandings, fetchCurrentSeason, fetchMatches, fetchPenalties, fetchTeams, loadDeductions, penaltyTotals } from "@/lib/data/pl"
 import type { PlMatch, PlPenalty, PlSeason, PlTeam } from "@/lib/types"
 
 export const metadata: Metadata = { title: "팀 · 선수단" }
@@ -42,7 +42,7 @@ export default async function PlTeamsPage() {
       seasonName={season.name}
       teams={teams}
       matches={matches}
-      standings={computeStandings(teams, matches, penaltyTotals(penalties, loads))}
+      standings={computeStandings(teams, matches, penaltyTotals(penalties), loadDeductions(loads))}
       players={computePlayerStats(teams, matches)}
       loads={loads}
       warnings={warnings}

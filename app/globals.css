@@ -3504,6 +3504,46 @@
   .se-winner {
     align-self: center;
   }
+  /* 결과 입력: 세트 승자 — 홈 승 빨강 · 원정 승 파랑 (고른 쪽이 눈에 띄게) */
+  .se-winner .win-home.on {
+    background: var(--up);
+    color: #fff;
+  }
+  .se-winner .win-away.on {
+    background: var(--down);
+    color: #fff;
+  }
+  /* 결과 입력: 경기 상태 — 예정 초록 · 진행 중 금색 · 연기 · 취소 · 몰수 빨강 · 종료는 기본 */
+  .status-sel.is-scheduled,
+  .status-sel.is-live,
+  .status-sel.is-postponed,
+  .status-sel.is-canceled,
+  .status-sel.is-forfeit {
+    border-width: 2px;
+    font-weight: 700;
+  }
+  .status-sel.is-scheduled {
+    border-color: var(--win);
+    color: var(--win);
+    background-color: color-mix(in oklab, var(--win) 10%, var(--surface));
+  }
+  .status-sel.is-live {
+    border-color: var(--accent);
+    color: var(--accent-text);
+    background-color: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  }
+  .status-sel.is-postponed,
+  .status-sel.is-canceled,
+  .status-sel.is-forfeit {
+    border-color: var(--up);
+    color: var(--up);
+    background-color: color-mix(in oklab, var(--up) 10%, var(--surface));
+  }
+  .status-sel option {
+    color: var(--ink);
+    background: var(--surface);
+    font-weight: 400;
+  }
   .entry-actions {
     display: flex;
     justify-content: flex-end;

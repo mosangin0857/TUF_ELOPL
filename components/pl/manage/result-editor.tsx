@@ -166,7 +166,8 @@ export function ResultEditor({
       <div className="result-top">
         <label className="form-row">
           <span>경기 상태</span>
-          <select className="field" value={status} onChange={(e) => setStatus(e.target.value as PlMatchStatus)}>
+          {/* 상태별 색: 예정 초록 · 진행 중 금색 · 연기 · 취소 · 몰수 빨강 · 종료 기본 */}
+          <select className={cn("field status-sel", `is-${status}`)} value={status} onChange={(e) => setStatus(e.target.value as PlMatchStatus)}>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABEL[s]}
@@ -428,13 +429,13 @@ export function ResultEditor({
                   <SideSlots size={size} roster={rosterA} value={s.playersA} onChange={(v) => patch(i, { playersA: v })} label={`${no}세트 홈`} raceMode={s.isAce ? "roster" : raceModeOf(s)} />
                 )}
                 <div className="seg se-winner" role="group" aria-label={`${no}세트 승자`}>
-                  <button type="button" className={cn(s.winner === "A" && "on")} disabled={anySealed} onClick={() => patch(i, { winner: "A" })}>
+                  <button type="button" className={cn("win-home", s.winner === "A" && "on")} disabled={anySealed} onClick={() => patch(i, { winner: "A" })}>
                     홈 승
                   </button>
                   <button type="button" className={cn(s.winner === null && "on")} disabled={anySealed} onClick={() => patch(i, { winner: null })}>
                     -
                   </button>
-                  <button type="button" className={cn(s.winner === "B" && "on")} disabled={anySealed} onClick={() => patch(i, { winner: "B" })}>
+                  <button type="button" className={cn("win-away", s.winner === "B" && "on")} disabled={anySealed} onClick={() => patch(i, { winner: "B" })}>
                     원정 승
                   </button>
                 </div>

@@ -12,6 +12,10 @@
   - DB 구조 정리는 `docs/DB_SCHEMA.md`
 
 ## 최근 변경 (다른 담당자가 알아야 할 것)
+**2026-12-17 · 일정: 엔트리 공개 전 팀장 · 부팀장에게 자기 팀 엔트리만 보임 (PL 담당)**
+- 프로리그 › 일정에서 경기를 펼칠 때, 로그인한 사람이 그 경기 팀의 팀장 · 부팀장이면 `myTeamEntryAction`(`app/pl/actions.ts`)이 **그 팀 쪽 선수만** 서버에서 받아 와 세트 줄에 보여 줌. 권한은 서버에서 `getCaptainSide`로 다시 확인, 상대 팀 · 방문자에게는 공개 시각 전까지 그대로 비공개. 페이지는 정적 그대로(펼칠 때 화면에서 요청).
+- 승점 = 승 − 패(12-03), 최소 · 최대 경기 위반은 승점 -1 · 패널티는 순위 비교에만(12-03) — `computeStandings(teams, matches, penalties, deductions)`.
+
 **2026-11-30 · TUF Scoreboard 앱용 공개 조회 `GET /api/pl/scoreboard` (PL 담당)**
 - BJ 방송용 스코어보드 앱(레포 `mosangin0857/TUF_Scoreboard`)의 '프로리그 엔트리 연동' 버튼이 읽는다. `?date=YYYY-MM-DD`(생략 = 오늘, 서울) → 현재 시즌 맵풀 + 그날 경기의 팀 · 세트별 맵 · 티어 · 선수 · 종족 · 승자.
   인증 없음 · 읽기만. 선수는 사이트 일정과 같이 **엔트리 공개 전이면 비어서** 나감(`fetchMatches`, revealAll 없이). CDN 캐시 15초. DB 변경 없음. 응답 모양을 바꾸면 앱도 같이 고쳐야 함.

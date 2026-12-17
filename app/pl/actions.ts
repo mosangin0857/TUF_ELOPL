@@ -43,7 +43,7 @@ import {
   type PlTeamRole,
 } from "@/lib/pl/rules"
 import { createServiceClient } from "@/lib/supabase/service"
-import type { Tier } from "@/lib/types"
+import type { PlSetPlayer, Tier } from "@/lib/types"
 import { seoulDate } from "@/lib/utils"
 
 /**
@@ -1025,6 +1025,39 @@ export async function saveMatchResultAction(
     return { ok: false, error: "경기 결과는 저장했어요. 세트 MVP는 docs/sql/013_pl_set_mvp.sql을 Supabase에서 실행한 뒤 다시 저장해 주세요." }
   }
   return { ok: true }
+}
+
+/**
+ * 일정 화면 · 엔트리 공개 전: 그 경기 팀의 팀장 · 부팀장에게 **자기 팀이 낸 선수만** 돌려준다 (상대 팀은 공개 시각까지 비공개 그대로).
+ * 로그인 · 팀장 여부는 서버에서 다시 확인(`getCaptainSide`). 팀장이 아니면 ok: false.
+ */
+export async function myTeamEntryAction(
+  matchId: string,
+): Promise<{ ok: true; side: PlSide; sets: Record<number, PlSetPlayer[]> } | { ok: false }> {
+  const match = await loadMatch(matchId)
+  if (!match) return { ok: false }
+  const captain = await getCaptainSide(match.team_a_id, match.team_b_id)
+  if (!captain) return { ok: false }
+  const setNoOf = new Map(match.pl_sets.map((s) => [s.id, s.set_no]))
+  const { data, error } = await createServiceClient()
+    .from("pl_set_players")
+    .select("set_id, slot, race, member_id, members(name)")
+    .in("set_id", [...setNoOf.keys()])
+    .eq("side", captain.side)
+    .order("slot")
+  if (error) return { ok: false }
+  const sets: Record<number, PlSetPlayer[]> = {}
+  for (const r of data ?? []) {
+    const no = setNoOf.get(r.set_id as string)
+    if (no === undefined) continue
+    ;(sets[no] ??= []).push({
+      memberId: r.member_id as string,
+      name: (r.members as unknown as { name: string } | null)?.name ?? "(삭제된 클랜원)",
+      race: (r.race as PlRace | null) ?? null,
+      slot: r.slot as number,
+    })
+  }
+  return { ok: true, side: captain.side, sets }
 }
 
 async function entryLog(matchId: string, side: PlSide, memberId: string | null, actorName: string, action: string) {

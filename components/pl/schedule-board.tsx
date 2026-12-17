@@ -3,13 +3,14 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { ChevronDown, ClipboardList, PenLine } from "lucide-react"
+import { myTeamEntryAction } from "@/app/pl/actions"
 import { CaptureButton } from "@/components/ui/capture-button"
 import { CopyTextButton } from "@/components/ui/copy-text-button"
 import { useAuth } from "@/components/shell/auth-provider"
 import { Empty } from "@/components/ui/empty"
 import { Crest, RaceBadge } from "@/components/ui/race"
 import { matchWhen, shortWhen } from "@/lib/pl/format"
-import { currentStage, entryDeadline, entryOpen, isCounted, PICK_LABEL, SAENGCON_LABEL, SAENGCON_MAP, setKindLabel, STATUS_LABEL, winTarget, type PlStage } from "@/lib/pl/rules"
+import { currentStage, entryDeadline, entryOpen, isCounted, PICK_LABEL, type PlSide, SAENGCON_LABEL, SAENGCON_MAP, setKindLabel, STATUS_LABEL, winTarget, type PlStage } from "@/lib/pl/rules"
 import type { PlMatch, PlSet, PlSetPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -108,6 +109,28 @@ export function ScheduleBoard({
 
   const isCaptainOf = (m: PlMatch) =>
     !!user && ((captains[m.teamA.id] ?? []).includes(user.id) || (captains[m.teamB.id] ?? []).includes(user.id))
+
+  // 엔트리 공개 전 · 그 경기 팀장 · 부팀장: 펼칠 때마다 우리 팀이 낸 선수만 서버에서 받아 보여 준다 (상대 팀은 그대로 비공개)
+  const [own, setOwn] = useState<Record<string, { side: PlSide; sets: Record<number, PlSetPlayer[]> }>>({})
+  const openMatch = matches.find((m) => m.id === open)
+  const loadOwn = !!openMatch && !openMatch.entriesVisible && !openMatch.teamA.tbd && !openMatch.teamB.tbd && isCaptainOf(openMatch)
+  useEffect(() => {
+    if (!loadOwn || !open) return
+    let alive = true
+    myTeamEntryAction(open).then((r) => {
+      if (alive && r.ok) setOwn((o) => ({ ...o, [open]: { side: r.side, sets: r.sets } }))
+    })
+    return () => {
+      alive = false
+    }
+  }, [open, loadOwn])
+  /** 세트 한쪽 선수: 공개됐으면 그대로, 공개 전이면 우리 팀 쪽만 받아 온 값 */
+  const sidePlayers = (m: PlMatch, s: PlSet, side: PlSide): PlSetPlayer[] => {
+    const list = side === "A" ? s.playersA : s.playersB
+    if (m.entriesVisible || list.length) return list
+    const mine = own[m.id]
+    return mine && mine.side === side ? (mine.sets[s.setNo] ?? []) : list
+  }
 
   return (
     <section className="panel" data-capture>
@@ -234,6 +257,10 @@ export function ScheduleBoard({
                   {!m.entriesVisible && (
                     <p className="note md-hidden">
                       엔트리 공개 전이에요{m.entryRevealAt ? ` · ${shortWhen(m.entryRevealAt)} 공개` : ""}.
+                      {own[m.id] &&
+                        (Object.values(own[m.id].sets).some((l) => l.length)
+                          ? ` 우리 팀(${own[m.id].side === "A" ? m.teamA.name : m.teamB.name})이 낸 엔트리만 보여요 — 팀장 · 부팀장에게만.`
+                          : ` 우리 팀(${own[m.id].side === "A" ? m.teamA.name : m.teamB.name})은 아직 낸 엔트리가 없어요.`)}
                     </p>
                   )}
                   <div className="set-list">
@@ -267,7 +294,7 @@ export function ScheduleBoard({
                             )}
                           </span>
                           <span className={cn("set-side", s.winner === "A" && "win", s.winner === "B" && "lose")}>
-                            <Players list={s.playersA} home mvpId={s.mvpId} />
+                            <Players list={sidePlayers(m, s, "A")} home mvpId={s.mvpId} />
                           </span>
                           <span className="set-mid">
                             {s.winner ? (
@@ -282,7 +309,7 @@ export function ScheduleBoard({
                                 : "vs"}
                           </span>
                           <span className={cn("set-side r", s.winner === "B" && "win", s.winner === "A" && "lose")}>
-                            <Players list={s.playersB} mvpId={s.mvpId} />
+                            <Players list={sidePlayers(m, s, "B")} mvpId={s.mvpId} />
                           </span>
                         </div>
                       ))}

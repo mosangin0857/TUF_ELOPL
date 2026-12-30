@@ -4126,6 +4126,23 @@
     color: color-mix(in oklab, #3c4bd8 80%, var(--ink));
     white-space: nowrap;
   }
+  /* 방송 BJ 이름 → SOOP 방송국 (BJ 관리에 등록된 이름만 링크) */
+  a.bj-tag.is-link {
+    text-decoration: none;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, #3c4bd8 30%, transparent);
+    transition: background-color 0.15s, color 0.15s;
+  }
+  a.bj-tag.is-link:hover,
+  a.bj-tag.is-link:focus-visible {
+    background: #3c4bd8;
+    color: #fff;
+  }
+  .bj-link {
+    color: color-mix(in oklab, #3c4bd8 80%, var(--ink));
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 
   /* 본문 + 사이드 */
   .pl-split {

@@ -1,5 +1,6 @@
 import "server-only"
 import { AUTO_PICK_SUM, FORMAT_SIZE, GAME_LIMITS, LOAD_DEDUCT_PER_GAME, type PenaltyKind, pickDeadline, SAENGCON_FORMAT, SAENGCON_LABEL, SAENGCON_MAP, isCounted, isEntrySubmitLog, isMissingColumn, matchCode, pickSide, TBD_TEAM_COLOR, matchScore, REGULAR_STAGES, type PlMatchStatus, type PlPickBy, type PlRace, type PlSetFormat, type PlSide, type PlStage, type PlTeamRole } from "@/lib/pl/rules"
+import { soopStationUrl } from "@/lib/soop"
 import { createServiceClient } from "@/lib/supabase/service"
 import type { PlMatch, PlPenalty, PlPlayerLoad, PlPlayerStat, PlSeason, PlSet, PlSetPlayer, PlTeam, PlTeamMember, PlTeamStanding, Race, TeamIntro, TeamStanding, Tier, UpcomingMatch } from "@/lib/types"
 import { seoulDate, seoulTime } from "@/lib/utils"
@@ -567,6 +568,18 @@ export async function fetchMatchBjs(matchIds: string[]): Promise<{ byMatch: Reco
   const byMatch: Record<string, string[]> = {}
   for (const r of data ?? []) (byMatch[r.match_id as string] ??= []).push(r.name as string)
   return { byMatch, ready: true }
+}
+
+/**
+ * 경기 방송 BJ 이름 → SOOP 방송국 주소. 경기 BJ는 이름으로만 저장돼서(pl_match_bjs)
+ * 관리자 설정 › BJ 관리(clan_bjs)의 같은 이름으로 찾는다. 등록 안 된 이름은 빠짐 → 화면에서 링크 없이 글자만.
+ */
+export async function fetchBjStationUrls(): Promise<Record<string, string>> {
+  const { data, error } = await createServiceClient().from("clan_bjs").select("name, soop_id")
+  if (error) return {}
+  const urls: Record<string, string> = {}
+  for (const r of data ?? []) if (r.soop_id) urls[(r.name as string).trim()] ??= soopStationUrl(r.soop_id as string)
+  return urls
 }
 
 /** 방송 BJ 입력 목록: 관리자 설정 › BJ 관리에 등록된 클랜 BJ 이름 */

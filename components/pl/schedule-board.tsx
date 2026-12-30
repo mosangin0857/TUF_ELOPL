@@ -74,6 +74,7 @@ export function ScheduleBoard({
   matches,
   captains,
   bjByMatch = {},
+  bjUrls = {},
   now,
 }: {
   seasonName: string
@@ -82,6 +83,8 @@ export function ScheduleBoard({
   now: number
   /** 경기 id → 방송 BJ */
   bjByMatch?: Record<string, string[]>
+  /** BJ 이름 → SOOP 방송국 주소 (BJ 관리에 등록된 이름만) */
+  bjUrls?: Record<string, string>
   /** 팀 id → 현재 팀장 · 부팀장 member id (엔트리 제출 버튼 표시용, 실제 권한은 서버에서 다시 확인) */
   captains: Record<string, string[]>
 }) {
@@ -231,11 +234,17 @@ export function ScheduleBoard({
                     {(bjByMatch[m.id] ?? []).length > 0 && (
                       <span className="bj-tags">
                         방송
-                        {bjByMatch[m.id].map((b) => (
-                          <span key={b} className="bj-tag">
-                            {b}
-                          </span>
-                        ))}
+                        {bjByMatch[m.id].map((b) =>
+                          bjUrls[b.trim()] ? (
+                            <a key={b} className="bj-tag is-link" href={bjUrls[b.trim()]} target="_blank" rel="noopener noreferrer" title={`${b} 방송국 열기`}>
+                              {b}
+                            </a>
+                          ) : (
+                            <span key={b} className="bj-tag">
+                              {b}
+                            </span>
+                          ),
+                        )}
                       </span>
                     )}
                     {m.note && <span className="text-ink-2">{m.note}</span>}

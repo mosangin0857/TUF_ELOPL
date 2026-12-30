@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { ResultsBoard } from "@/components/pl/results-board"
 import { DbError } from "@/components/ui/db-error"
 import { Empty } from "@/components/ui/empty"
-import { fetchCurrentSeason, fetchMatchBjs, fetchMatches, fetchTeams } from "@/lib/data/pl"
+import { fetchBjStationUrls, fetchCurrentSeason, fetchMatchBjs, fetchMatches, fetchTeams } from "@/lib/data/pl"
 import type { PlMatch, PlSeason, PlTeam } from "@/lib/types"
 
 export const metadata: Metadata = { title: "경기 결과" }
@@ -16,12 +16,15 @@ export default async function PlResultsPage({ searchParams }: { searchParams: Pr
   let teams: PlTeam[] = []
   let matches: PlMatch[] = []
   let bjByMatch: Record<string, string[]> = {}
+  let bjUrls: Record<string, string> = {}
   try {
     season = await fetchCurrentSeason()
     if (season) {
       teams = await fetchTeams(season.id)
       matches = await fetchMatches(season.id, teams)
-      bjByMatch = (await fetchMatchBjs(matches.map((m) => m.id))).byMatch
+      const [bjs, urls] = await Promise.all([fetchMatchBjs(matches.map((m) => m.id)), fetchBjStationUrls()])
+      bjByMatch = bjs.byMatch
+      bjUrls = urls
     }
   } catch (error) {
     return <DbError error={error} />
@@ -39,5 +42,5 @@ export default async function PlResultsPage({ searchParams }: { searchParams: Pr
   const tierOf: Record<string, number> = {}
   for (const t of teams) for (const m of t.members) tierOf[m.memberId] = m.tier
 
-  return <ResultsBoard seasonName={season.name} matches={matches} bjByMatch={bjByMatch} tierOf={tierOf} initialMatch={match ?? null} />
+  return <ResultsBoard seasonName={season.name} matches={matches} bjByMatch={bjByMatch} bjUrls={bjUrls} tierOf={tierOf} initialMatch={match ?? null} />
 }

@@ -42,6 +42,7 @@ export function ResultsBoard({
   seasonName,
   matches,
   bjByMatch,
+  bjUrls = {},
   tierOf,
   initialMatch,
 }: {
@@ -49,6 +50,8 @@ export function ResultsBoard({
   matches: PlMatch[]
   /** 경기 id → 방송 BJ */
   bjByMatch: Record<string, string[]>
+  /** BJ 이름 → SOOP 방송국 주소 (BJ 관리에 등록된 이름만) */
+  bjUrls?: Record<string, string>
   /** member id → 티어 (선수 밑 '티어 · 종족' 표시용) */
   tierOf: Record<string, number>
   initialMatch: string | null
@@ -150,13 +153,13 @@ export function ResultsBoard({
       </section>
 
       <section ref={detailRef} className="panel res-detail" aria-live="polite" data-capture>
-        {sel ? <MatchResult m={sel} bjs={bjByMatch[sel.id] ?? []} tierOf={tierOf} /> : <Empty>왼쪽에서 경기를 고르세요.</Empty>}
+        {sel ? <MatchResult m={sel} bjs={bjByMatch[sel.id] ?? []} bjUrls={bjUrls} tierOf={tierOf} /> : <Empty>왼쪽에서 경기를 고르세요.</Empty>}
       </section>
     </div>
   )
 }
 
-function MatchResult({ m, bjs, tierOf }: { m: PlMatch; bjs: string[]; tierOf: Record<string, number> }) {
+function MatchResult({ m, bjs, bjUrls, tierOf }: { m: PlMatch; bjs: string[]; bjUrls: Record<string, string>; tierOf: Record<string, number> }) {
   const counted = isCounted(m.status)
   const when = matchWhen(m.scheduledAt)
   return (
@@ -165,7 +168,26 @@ function MatchResult({ m, bjs, tierOf }: { m: PlMatch; bjs: string[]; tierOf: Re
         <h2 className="num">{m.code}</h2>
         <span className="res-head-r">
           <span className="note">
-            {longWhen(m.scheduledAt)} · {bjs.length ? `BJ ${bjs.join(", ")}` : "BJ 미정"}
+            {longWhen(m.scheduledAt)} ·{" "}
+            {bjs.length ? (
+              <>
+                BJ{" "}
+                {bjs.map((b, i) => (
+                  <span key={b}>
+                    {i > 0 && ", "}
+                    {bjUrls[b.trim()] ? (
+                      <a className="bj-link" href={bjUrls[b.trim()]} target="_blank" rel="noopener noreferrer" title={`${b} 방송국 열기`}>
+                        {b}
+                      </a>
+                    ) : (
+                      b
+                    )}
+                  </span>
+                ))}
+              </>
+            ) : (
+              "BJ 미정"
+            )}
           </span>
           <CaptureButton name={`${m.code}_결과`} />
         </span>

@@ -12,6 +12,13 @@
   - DB 구조 정리는 `docs/DB_SCHEMA.md`
 
 ## 최근 변경 (다른 담당자가 알아야 할 것)
+**2026-12-31 · 프로리그 경기 다시보기 — 유튜브 자동 연결 (PL 담당)**
+- **DB 변경 SQL: `docs/sql/017_pl_match_vods.sql`** — 새 테이블 `pl_match_vods`(경기 → 유튜브 영상 ID · 제목 · auto/manual). 영상 파일이 아니라 **링크(영상 ID)만** 저장. 실행 전에도 동작(버튼만 안 보임).
+- 자동 연결: 클랜 유튜브 채널(@TuFClan-p6l) 영상 목록 RSS(최신 15개, 라이브 다시보기 · 업로드 둘 다)의 제목 '… 팀 VS 팀 20261230'에서 **날짜(서울) + 팀 이름**으로 경기를 찾음(`lib/pl/vod.ts`의 `matchForEntry`, 'TFPL'이 들어간 제목만, 팀 이름 하나만 맞아도 · 애매하면 안 붙임). 한 경기에 여럿이면 먼저 올라온 것.
+  일정(`app/pl/page.tsx`) · PL 관리가 화면을 만들 때 `syncMatchVods`(`lib/data/pl-vods.ts`)가 빈 경기에만 저장(RSS 10분 캐시) — **pl_ 쓰기 예외**(관리자 변경은 `app/pl/actions.ts`). admin_logs에 actor '자동'.
+- 일정 펼침 줄 방송 BJ 옆 **'경기 다시보기'**(`.replay-btn`, 새 탭). **PL 관리 › 다시보기** 탭: 경기별 자동 · 직접 · 없음, 채널 후보에서 고르기 · 주소 붙여넣기 · 다시보기 없음으로(자동도 안 함) · 자동 연결로 되돌리기 · 지금 다시 찾기. 직접 바꾼 경기는 자동이 덮어쓰지 않음.
+- 방송 BJ 이름 → SOOP 방송국 링크(12-30): 경기 BJ 이름과 BJ 관리(`clan_bjs`)의 같은 이름으로 `fetchBjStationUrls`.
+
 **2026-12-17 · 일정: 엔트리 공개 전 팀장 · 부팀장에게 자기 팀 엔트리만 보임 (PL 담당)**
 - 프로리그 › 일정에서 경기를 펼칠 때, 로그인한 사람이 그 경기 팀의 팀장 · 부팀장이면 `myTeamEntryAction`(`app/pl/actions.ts`)이 **그 팀 쪽 선수만** 서버에서 받아 와 세트 줄에 보여 줌. 권한은 서버에서 `getCaptainSide`로 다시 확인, 상대 팀 · 방문자에게는 공개 시각 전까지 그대로 비공개. 페이지는 정적 그대로(펼칠 때 화면에서 요청).
 - 승점 = 승 − 패(12-03), 최소 · 최대 경기 위반은 승점 -1 · 패널티는 순위 비교에만(12-03) — `computeStandings(teams, matches, penalties, deductions)`.
@@ -477,6 +484,7 @@ lib/elo/                    index.ts(시작 ELO · ELO 계산 · 팀플 맵, 화
 | `pl_*` 7개 | 프로리그 (새 테이블, `005_pl_league.sql`) | 쓰기는 `app/pl/actions.ts`에서만. `pl_set_players`는 anon 조회 정책 없음(엔트리 비공개). 선수는 `members.id` 참조(on delete cascade) |
 | `clan_bjs` | 클랜 BJ (새 테이블, `004_clan_bjs.sql`) | 쓰기는 `app/admin/bj/actions.ts`에서만. anon 조회 정책 있음. 방송 상태는 저장 안 함(SOOP API) |
 | `decorative_badges` · `member_decorative_badges` | 장식 뱃지 (기존 테이블, 기존 사이트와 공유) | 쓰기는 `app/elo/badges/actions.ts` · `lib/badge-write.ts`에서만(+ 클랜원 완전 삭제 때 연결 삭제). 015로 칸만 추가(icon · description · grade · category · awarded_at). `accent`는 기존 이름(amber · slate …) 그대로. anon 조회 정책 있음 |
+| `pl_match_vods` | 프로리그 경기 다시보기 유튜브 링크 (새 테이블, `017_pl_match_vods.sql`) | 관리자 변경은 `app/pl/actions.ts`, 자동 연결만 `lib/data/pl-vods.ts`(빈 경기에만 insert). 영상 ID만 저장. anon 조회 정책 있음 |
 | `pl_elo_links` | 프로리그 세트 → ELO 전적 연결 (새 테이블, `012_pl_elo_links.sql`) | 읽기 · 쓰기 모두 `lib/elo/pl-send.ts`에서만(anon 정책 없음). `matches` 삭제 시 같이 삭제(cascade) |
 
 - **PL 영역** 새 테이블은 `pl_` 접두사 (예: `pl_seasons`, `pl_teams`, `pl_matches`), 개인리그는 `solo_`. 선수는 `members.id` 참조.

@@ -4143,6 +4143,175 @@
     text-decoration: underline;
     text-underline-offset: 2px;
   }
+  /* 일정 펼침 줄: 유튜브 다시보기 (docs/sql/017) */
+  .replay-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--up) 12%, var(--surface));
+    color: var(--up);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--up) 35%, transparent);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .replay-btn:hover,
+  .replay-btn:focus-visible {
+    background: var(--up);
+    color: #fff;
+  }
+
+  /* PL 관리 › 다시보기 */
+  .vod-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px 4px;
+  }
+  .vod-bar-r {
+    margin-left: auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .vod-bar .mini-btn,
+  .vod-row .mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+  }
+  .vod-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+  }
+  .vod-row {
+    border-top: 1px solid var(--line);
+    padding: 10px 22px;
+  }
+  .vod-row.is-open {
+    background: var(--surface-2);
+  }
+  .vod-main {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .vod-match {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    min-width: 0;
+  }
+  .vod-teams {
+    font-weight: 600;
+  }
+  .vod-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .vod-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .vod-link a:hover {
+    color: var(--up);
+    text-decoration: underline;
+  }
+  .vod-state {
+    flex: none;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    background: var(--surface);
+  }
+  .vod-state.is-auto {
+    color: var(--win);
+    border-color: color-mix(in oklab, var(--win) 45%, transparent);
+  }
+  .vod-state.is-manual {
+    color: var(--accent-text);
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  .vod-state.is-none {
+    color: var(--up);
+    border-color: color-mix(in oklab, var(--up) 40%, transparent);
+  }
+  .vod-edit {
+    display: grid;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .vod-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .vod-cands {
+    display: grid;
+    gap: 6px;
+  }
+  .vod-cand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .vod-cand a {
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .vod-cand .mini-btn {
+    margin-left: auto;
+  }
+  .vod-url {
+    display: flex;
+    gap: 6px;
+  }
+  .vod-url .field {
+    flex: 1;
+    min-width: 0;
+  }
+  .vod-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  @media (max-width: 560px) {
+    .vod-bar,
+    .vod-row {
+      padding-inline: 14px;
+    }
+    .vod-main {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .vod-link {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
 
   /* 본문 + 사이드 */
   .pl-split {

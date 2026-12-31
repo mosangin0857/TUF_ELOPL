@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache"
 import { insertAdminLog } from "@/lib/admin-log"
 import { getMemberManager } from "@/lib/permissions"
-import { sealedSides } from "@/lib/data/pl"
+import { fetchMatches, fetchTeams, sealedSides } from "@/lib/data/pl"
+import { syncMatchVods } from "@/lib/data/pl-vods"
+import { isMissingTable, parseYoutubeId, VOD_SQL_NOTICE } from "@/lib/pl/vod"
 import { getCaptainSide } from "@/lib/pl/permissions"
 import {
   entryOpen,
@@ -1278,4 +1280,64 @@ export async function resetPickAction(setId: string): Promise<ActionResult> {
   await insertAdminLog(actor.username, "PL 지정 세트 되돌리기", m ? matchCode(m.stage, m.match_no) : setId, `${set.set_no as number}세트`)
   revalidatePl()
   return { ok: true }
+}
+
+/* ---------------- 다시보기 (docs/sql/017_pl_match_vods.sql) ---------------- */
+
+/** 다시보기 바꿀 경기의 코드 (기록용). 없는 경기면 null */
+async function vodMatchCode(matchId: string): Promise<string | null> {
+  const { data } = await createServiceClient().from("pl_matches").select("stage, match_no").eq("id", matchId).maybeSingle()
+  return data ? matchCode(data.stage as PlStage, data.match_no as number | null) : null
+}
+
+async function saveVod(matchId: string, videoId: string | null, title: string | null, log: string, detail?: string): Promise<ActionResult> {
+  const actor = await manager()
+  if (!actor) return { ok: false, error: NO_PERMISSION }
+  const code = await vodMatchCode(matchId)
+  if (!code) return { ok: false, error: "해당 경기를 찾지 못했어요." }
+  const { error } = await createServiceClient()
+    .from("pl_match_vods")
+    .upsert({ match_id: matchId, video_id: videoId, title: title ? title.trim().slice(0, 200) : null, source: "manual", updated_at: new Date().toISOString() })
+  if (error) return isMissingTable(error) ? { ok: false, error: VOD_SQL_NOTICE } : fail("저장하지 못했어요", error)
+  await insertAdminLog(actor.username, log, code, detail)
+  revalidatePl()
+  return { ok: true }
+}
+
+/** PL 관리 › 다시보기: 유튜브 주소(또는 후보 영상)로 직접 연결 — 이후 자동 연결이 덮어쓰지 않음 */
+export async function setMatchVodAction(matchId: string, input: string, title?: string): Promise<ActionResult> {
+  const videoId = parseYoutubeId(input)
+  if (!videoId) return { ok: false, error: "유튜브 영상 주소를 확인해 주세요. (예: https://www.youtube.com/watch?v=… · https://youtu.be/…)" }
+  return saveVod(matchId, videoId, title ?? null, "PL 다시보기 연결", videoId)
+}
+
+/** 이 경기는 다시보기 없음 — 버튼을 숨기고 자동 연결도 안 함 */
+export async function hideMatchVodAction(matchId: string): Promise<ActionResult> {
+  return saveVod(matchId, null, null, "PL 다시보기 없음으로")
+}
+
+/** 직접 정한 것을 지우고 자동 연결로 되돌림 (채널 목록에 있으면 다음 화면에서 바로 다시 연결) */
+export async function resetMatchVodAction(matchId: string): Promise<ActionResult> {
+  const actor = await manager()
+  if (!actor) return { ok: false, error: NO_PERMISSION }
+  const code = await vodMatchCode(matchId)
+  if (!code) return { ok: false, error: "해당 경기를 찾지 못했어요." }
+  const { error } = await createServiceClient().from("pl_match_vods").delete().eq("match_id", matchId)
+  if (error) return isMissingTable(error) ? { ok: false, error: VOD_SQL_NOTICE } : fail("되돌리지 못했어요", error)
+  await insertAdminLog(actor.username, "PL 다시보기 자동으로", code)
+  revalidatePl()
+  return { ok: true }
+}
+
+/** '지금 다시 찾기': 캐시 없이 채널 목록을 바로 읽어 빈 경기에 연결 */
+export async function resyncVodsAction(seasonId: string): Promise<ActionResult> {
+  const actor = await manager()
+  if (!actor) return { ok: false, error: NO_PERMISSION }
+  const teams = await fetchTeams(seasonId)
+  const matches = await fetchMatches(seasonId, teams)
+  const r = await syncMatchVods(matches, { fresh: true })
+  if (!r.ready) return { ok: false, error: VOD_SQL_NOTICE }
+  if (!r.feed.length) return { ok: false, error: "유튜브 채널 목록을 읽지 못했어요. 잠시 뒤 다시 눌러 주세요." }
+  revalidatePl()
+  return { ok: true, notice: r.added ? `새로 연결한 경기 ${r.added}개` : "새로 연결할 영상이 없어요 (채널 최신 15개 기준)." }
 }

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import type { MatchVod, VodEntry } from "@/lib/pl/vod"
 import type { PlMatch, PlPenalty, PlPlayerLoad, PlSeason, PlTeam } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { MapsPanel } from "./maps-panel"
@@ -8,10 +9,12 @@ import { MatchesPanel } from "./matches-panel"
 import { PenaltiesPanel } from "./penalties-panel"
 import { SeasonPanel } from "./season-panel"
 import { TeamsPanel } from "./teams-panel"
+import { VodsPanel } from "./vods-panel"
 
-export type ManageTab = "matches" | "teams" | "penalties" | "maps" | "seasons"
+export type ManageTab = "matches" | "vods" | "teams" | "penalties" | "maps" | "seasons"
 const TABS: { key: ManageTab; label: string }[] = [
   { key: "matches", label: "경기" },
+  { key: "vods", label: "다시보기" },
   { key: "teams", label: "팀 · 선수단" },
   { key: "penalties", label: "패널티" },
   { key: "maps", label: "맵풀" },
@@ -30,6 +33,7 @@ export function PlManage({
   bjReady,
   clanBjs,
   penalties,
+  vods,
   load,
   now,
   initialTab,
@@ -45,6 +49,7 @@ export function PlManage({
   bjReady: boolean
   clanBjs: string[]
   penalties: { ready: boolean; list: PlPenalty[] }
+  vods: { ready: boolean; byMatch: Record<string, MatchVod>; candidates: Record<string, VodEntry[]> }
   load: { done: boolean; loads: PlPlayerLoad[] }
   now: number
   initialTab: ManageTab
@@ -79,6 +84,7 @@ export function PlManage({
         <PenaltiesPanel seasonId={season.id} teams={teams} matches={matches} penalties={penalties.list} ready={penalties.ready} loads={load.loads} done={load.done} />
       )}
       {season && tab === "maps" && <MapsPanel seasonId={season.id} maps={maps} />}
+      {season && tab === "vods" && <VodsPanel seasonId={season.id} matches={matches} vods={vods} now={now} />}
       {season && tab === "matches" && (
         <MatchesPanel
           seasonId={season.id}

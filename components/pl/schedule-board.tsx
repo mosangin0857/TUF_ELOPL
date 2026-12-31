@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react"
 import Link from "next/link"
-import { ChevronDown, ClipboardList, PenLine } from "lucide-react"
+import { ChevronDown, ClipboardList, PenLine, Play } from "lucide-react"
 import { myTeamEntryAction } from "@/app/pl/actions"
 import { CaptureButton } from "@/components/ui/capture-button"
 import { CopyTextButton } from "@/components/ui/copy-text-button"
@@ -11,6 +11,7 @@ import { Empty } from "@/components/ui/empty"
 import { Crest, RaceBadge } from "@/components/ui/race"
 import { matchWhen, shortWhen } from "@/lib/pl/format"
 import { currentStage, entryDeadline, entryOpen, isCounted, PICK_LABEL, type PlSide, SAENGCON_LABEL, SAENGCON_MAP, setKindLabel, STATUS_LABEL, winTarget, type PlStage } from "@/lib/pl/rules"
+import { youtubeWatchUrl } from "@/lib/pl/vod"
 import type { PlMatch, PlSet, PlSetPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -75,6 +76,7 @@ export function ScheduleBoard({
   captains,
   bjByMatch = {},
   bjUrls = {},
+  vodByMatch = {},
   now,
 }: {
   seasonName: string
@@ -85,6 +87,8 @@ export function ScheduleBoard({
   bjByMatch?: Record<string, string[]>
   /** BJ 이름 → SOOP 방송국 주소 (BJ 관리에 등록된 이름만) */
   bjUrls?: Record<string, string>
+  /** 경기 id → 다시보기 유튜브 영상 ID (docs/sql/017) */
+  vodByMatch?: Record<string, string>
   /** 팀 id → 현재 팀장 · 부팀장 member id (엔트리 제출 버튼 표시용, 실제 권한은 서버에서 다시 확인) */
   captains: Record<string, string[]>
 }) {
@@ -246,6 +250,11 @@ export function ScheduleBoard({
                           ),
                         )}
                       </span>
+                    )}
+                    {vodByMatch[m.id] && (
+                      <a className="replay-btn" href={youtubeWatchUrl(vodByMatch[m.id])} target="_blank" rel="noopener noreferrer" data-capture-hide>
+                        <Play size={11} aria-hidden /> 경기 다시보기
+                      </a>
                     )}
                     {m.note && <span className="text-ink-2">{m.note}</span>}
                     <span className="md-actions">

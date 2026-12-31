@@ -3,6 +3,7 @@ import { ScheduleBoard } from "@/components/pl/schedule-board"
 import { DbError } from "@/components/ui/db-error"
 import { Empty } from "@/components/ui/empty"
 import { fetchBjStationUrls, fetchCurrentSeason, fetchMatchBjs, fetchMatches, fetchTeams } from "@/lib/data/pl"
+import { syncMatchVods } from "@/lib/data/pl-vods"
 import type { PlMatch, PlSeason, PlTeam } from "@/lib/types"
 
 export const metadata: Metadata = { title: "프로리그 일정" }
@@ -17,14 +18,17 @@ export default async function PlSchedulePage() {
   let matches: PlMatch[] = []
   let bjByMatch: Record<string, string[]> = {}
   let bjUrls: Record<string, string> = {}
+  const vodByMatch: Record<string, string> = {}
   try {
     season = await fetchCurrentSeason()
     if (season) {
       teams = await fetchTeams(season.id)
       matches = await fetchMatches(season.id, teams)
-      const [bjs, urls] = await Promise.all([fetchMatchBjs(matches.map((m) => m.id)), fetchBjStationUrls()])
+      // 다시보기: 저장된 링크 + 클랜 유튜브 채널에서 새로 찾은 것 자동 저장 (채널 목록은 10분 캐시)
+      const [bjs, urls, vods] = await Promise.all([fetchMatchBjs(matches.map((m) => m.id)), fetchBjStationUrls(), syncMatchVods(matches)])
       bjByMatch = bjs.byMatch
       bjUrls = urls
+      for (const [id, v] of Object.entries(vods.byMatch)) if (v.videoId) vodByMatch[id] = v.videoId
     }
   } catch (error) {
     return <DbError error={error} />
@@ -41,5 +45,5 @@ export default async function PlSchedulePage() {
   const captains = Object.fromEntries(
     teams.map((t) => [t.id, t.members.filter((m) => !m.leftOn && (m.role === "captain" || m.role === "vice")).map((m) => m.memberId)]),
   )
-  return <ScheduleBoard seasonName={season.name} matches={matches} captains={captains} bjByMatch={bjByMatch} bjUrls={bjUrls} now={Date.now()} />
+  return <ScheduleBoard seasonName={season.name} matches={matches} captains={captains} bjByMatch={bjByMatch} bjUrls={bjUrls} vodByMatch={vodByMatch} now={Date.now()} />
 }
